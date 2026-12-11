@@ -105,9 +105,11 @@ class EvalConfig(BaseModel):
 
 
 class ServeConfig(BaseModel):
-    """API serving limits."""
+    """API serving limits and validation settings."""
 
     max_image_mb: int = Field(gt=0)
+    allowed_mime_types: list[str]
+    default_imgsz: int = Field(gt=0)
 
 
 class ParamsConfig(BaseModel):

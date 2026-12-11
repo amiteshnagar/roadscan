@@ -71,6 +71,8 @@ eval:
   parity_rtol: 0.01
 serve:
   max_image_mb: 10
+  allowed_mime_types: [image/jpeg, image/png]
+  default_imgsz: 640
 """.strip(),
         encoding="utf-8",
     )

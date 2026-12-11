@@ -71,3 +71,8 @@ eval:
 
 serve:
   max_image_mb: 10
+  allowed_mime_types:
+    - image/jpeg
+    - image/png
+    - image/webp
+  default_imgsz: 640
