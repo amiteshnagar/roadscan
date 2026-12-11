@@ -35,8 +35,11 @@ services:
       CONFIDENCE_THRESHOLD: ${CONFIDENCE_THRESHOLD:-0.25}
       IOU_THRESHOLD: ${IOU_THRESHOLD:-0.45}
       CORS_ORIGINS: '${CORS_ORIGINS:-["*"]}'
+      PREDICTION_LOG_PATH: ${PREDICTION_LOG_PATH:-logs/predictions.jsonl}
+      SAVE_RAW_PREDICTION_IMAGES: ${SAVE_RAW_PREDICTION_IMAGES:-false}
     volumes:
       - ./models:/app/models:ro
+      - ./logs:/app/logs
     depends_on:
       - mlflow
     restart: unless-stopped
@@ -66,5 +69,39 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: roadscan-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.2.2
+    container_name: roadscan-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
 volumes:
   mlflow-data:
+  prometheus-data:
+  grafana-data:

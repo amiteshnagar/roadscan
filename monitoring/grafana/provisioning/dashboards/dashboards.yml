@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: RoadScan Dashboards
+    orgId: 1
+    folder: RoadScan
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards
