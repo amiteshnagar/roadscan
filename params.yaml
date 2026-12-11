@@ -63,6 +63,11 @@ eval:
   conf_threshold: 0.25
   iou_threshold: 0.45
   min_map50: 0.45
+  registered_model_name: roadscan-detector
+  onnx_opset: 17
+  parity_sample_count: 20
+  parity_atol: 0.001
+  parity_rtol: 0.01
 
 serve:
   max_image_mb: 10

@@ -1,7 +1,7 @@
 PYTHON ?= python
 VENV_DIR ?= .venv
 
-.PHONY: setup lint format test data train-smoke train clean
+.PHONY: setup lint format test data train-smoke train evaluate gate export-onnx clean
 
 setup:
 	$(PYTHON) -m venv $(VENV_DIR)
@@ -27,6 +27,15 @@ train-smoke:
 
 train:
 	$(PYTHON) -m roadscan.train
+
+evaluate:
+	$(PYTHON) -m roadscan.evaluate
+
+gate:
+	$(PYTHON) -m roadscan.gate
+
+export-onnx:
+	$(PYTHON) -m roadscan.export_onnx
 
 clean:
 	rm -rf .pytest_cache .ruff_cache build dist *.egg-info

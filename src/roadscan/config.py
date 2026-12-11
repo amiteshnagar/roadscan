@@ -92,11 +92,16 @@ class TrainConfig(BaseModel):
 
 
 class EvalConfig(BaseModel):
-    """Evaluation thresholds and model promotion gate criteria."""
+    """Evaluation thresholds, ONNX export, and model promotion gate criteria."""
 
     conf_threshold: float = Field(gt=0.0, le=1.0)
     iou_threshold: float = Field(gt=0.0, le=1.0)
     min_map50: float = Field(ge=0.0, le=1.0)
+    registered_model_name: str
+    onnx_opset: int = Field(ge=11, le=21)
+    parity_sample_count: int = Field(gt=0)
+    parity_atol: float = Field(gt=0.0)
+    parity_rtol: float = Field(gt=0.0)
 
 
 class ServeConfig(BaseModel):
