@@ -1,0 +1,89 @@
+name: RoadScan Train and Gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      model_variant:
+        description: YOLOv8 model variant
+        required: true
+        default: yolov8n.pt
+        type: choice
+        options:
+          - yolov8n.pt
+          - yolov8s.pt
+          - yolov8m.pt
+      epochs:
+        description: Training epochs override (leave empty to use params.yaml)
+        required: false
+        default: ""
+        type: string
+      smoke:
+        description: Run quick CPU smoke pipeline on 50-image subset
+        required: true
+        default: true
+        type: boolean
+
+jobs:
+  train-evaluate-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install --extra-index-url https://download.pytorch.org/whl/cpu -e ".[all]"
+
+      - name: Pull or reproduce DVC dataset
+        run: |
+          dvc pull || dvc repro
+
+      - name: Run YOLOv8 training
+        env:
+          MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI || 'sqlite:///mlflow.db' }}
+        run: |
+          if [ "${{ inputs.smoke }}" = "true" ]; then
+            python -m roadscan.train --smoke --variant "${{ inputs.model_variant }}"
+          elif [ -n "${{ inputs.epochs }}" ]; then
+            python -m roadscan.train --variant "${{ inputs.model_variant }}" --epochs "${{ inputs.epochs }}" --device cpu
+          else
+            python -m roadscan.train --variant "${{ inputs.model_variant }}" --device cpu
+          fi
+
+      - name: Evaluate on held-out test split
+        env:
+          MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI || 'sqlite:///mlflow.db' }}
+        run: |
+          if [ "${{ inputs.smoke }}" = "true" ]; then
+            python -m roadscan.evaluate --smoke
+          else
+            python -m roadscan.evaluate
+          fi
+
+      - name: Run MLflow quality gate and export ONNX
+        env:
+          MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI || 'sqlite:///mlflow.db' }}
+        run: |
+          if [ "${{ inputs.smoke }}" = "true" ]; then
+            python -m roadscan.export_onnx --smoke --samples 20
+          else
+            python -m roadscan.gate --metrics-file reports/eval_metrics.json
+            python -m roadscan.export_onnx
+          fi
+
+      - name: Upload evaluation and parity reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: roadscan-train-gate-reports
+          path: |
+            reports/*eval_metrics.json
+            reports/*onnx_parity.json
+            reports/gate_decision.json
