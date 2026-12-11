@@ -1,0 +1,143 @@
+"""Configuration management for RoadScan (params.yaml + environment settings)."""
+
+from functools import lru_cache
+from pathlib import Path
+
+import yaml
+from pydantic import BaseModel, Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_PARAMS_PATH = REPO_ROOT / "params.yaml"
+
+
+class ProjectConfig(BaseModel):
+    """Top-level project metadata and reproducibility seed."""
+
+    name: str
+    seed: int = Field(ge=0)
+
+
+class ClassSpec(BaseModel):
+    """Mapping from RDD2022 damage code to YOLO class ID and human-readable label."""
+
+    id: int = Field(ge=0)
+    name: str
+
+
+class PathsConfig(BaseModel):
+    """Project directory paths relative to repository root."""
+
+    raw_dir: Path
+    processed_dir: Path
+    reports_dir: Path
+    models_dir: Path
+
+
+class SplitConfig(BaseModel):
+    """Dataset split ratios."""
+
+    train: float = Field(gt=0.0, lt=1.0)
+    val: float = Field(gt=0.0, lt=1.0)
+    test: float = Field(gt=0.0, lt=1.0)
+
+    @model_validator(mode="after")
+    def validate_sum(self) -> "SplitConfig":
+        """Ensure train, val, and test split ratios sum to 1.0."""
+        total = self.train + self.val + self.test
+        if abs(total - 1.0) > 1e-6:
+            raise ValueError(f"Data splits must sum to 1.0, got {total:.6f}")
+        return self
+
+
+class DataConfig(BaseModel):
+    """Dataset subsets and preprocessing settings."""
+
+    subsets: list[str]
+    splits: SplitConfig
+    image_extensions: list[str]
+    smoke_subset_size: int = Field(gt=0)
+
+
+class TrainConfig(BaseModel):
+    """YOLOv8 training hyperparameters."""
+
+    model_variant: str
+    epochs: int = Field(gt=0)
+    imgsz: int = Field(gt=0)
+    batch: int = Field(gt=0)
+    device: str
+    patience: int = Field(ge=0)
+    smoke_epochs: int = Field(gt=0)
+    smoke_imgsz: int = Field(gt=0)
+    smoke_batch: int = Field(gt=0)
+
+
+class EvalConfig(BaseModel):
+    """Evaluation thresholds and model promotion gate criteria."""
+
+    conf_threshold: float = Field(gt=0.0, le=1.0)
+    iou_threshold: float = Field(gt=0.0, le=1.0)
+    min_map50: float = Field(ge=0.0, le=1.0)
+
+
+class ServeConfig(BaseModel):
+    """API serving limits."""
+
+    max_image_mb: int = Field(gt=0)
+
+
+class ParamsConfig(BaseModel):
+    """Full schema for params.yaml."""
+
+    project: ProjectConfig
+    classes: dict[str, ClassSpec]
+    paths: PathsConfig
+    data: DataConfig
+    train: TrainConfig
+    eval: EvalConfig
+    serve: ServeConfig
+
+    @model_validator(mode="after")
+    def validate_class_ids(self) -> "ParamsConfig":
+        """Ensure class IDs are contiguous starting from 0."""
+        ids = sorted(spec.id for spec in self.classes.values())
+        expected = list(range(len(ids)))
+        if ids != expected:
+            raise ValueError(f"Class IDs must be contiguous 0..{len(ids) - 1}, got {ids}")
+        return self
+
+
+class Settings(BaseSettings):
+    """Environment-based runtime settings."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    roadscan_env: str = "development"
+    roadscan_log_level: str = "INFO"
+    mlflow_tracking_uri: str = "sqlite:///mlflow.db"
+    mlflow_experiment_name: str = "roadscan-yolov8"
+    api_host: str = "0.0.0.0"
+    api_port: int = 8000
+    model_path: Path = Path("models/best.onnx")
+    model_version: str = "dev"
+    confidence_threshold: float = 0.25
+    iou_threshold: float = 0.45
+
+
+def load_params(params_path: Path | None = None) -> ParamsConfig:
+    """Load and validate project configuration from params.yaml."""
+    path = params_path or DEFAULT_PARAMS_PATH
+    with path.open("r", encoding="utf-8") as handle:
+        raw = yaml.safe_load(handle)
+    return ParamsConfig.model_validate(raw)
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Return cached runtime settings loaded from environment and .env."""
+    return Settings()
