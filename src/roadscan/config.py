@@ -53,10 +53,13 @@ class SplitConfig(BaseModel):
 class DataConfig(BaseModel):
     """Dataset subsets and preprocessing settings."""
 
+    figshare_zip_url: str
     subsets: list[str]
     splits: SplitConfig
     image_extensions: list[str]
+    stratify_min_count: int = Field(ge=2)
     smoke_subset_size: int = Field(gt=0)
+    report_sample_count: int = Field(gt=0)
 
 
 class TrainConfig(BaseModel):

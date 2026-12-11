@@ -37,10 +37,13 @@ paths:
   reports_dir: reports
   models_dir: models
 data:
+  figshare_zip_url: https://example.com/rdd2022.zip
   subsets: [India]
   splits: {train: 0.5, val: 0.2, test: 0.2}
   image_extensions: [.jpg]
+  stratify_min_count: 3
   smoke_subset_size: 10
+  report_sample_count: 4
 train:
   model_variant: yolov8n.pt
   epochs: 1

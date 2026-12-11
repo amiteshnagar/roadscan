@@ -42,6 +42,7 @@ mlflow.db
 # DVC local cache & temp
 .dvc/cache/
 .dvc/tmp/
+.dvc_store/
 
 # Logs & OS files
 logs/

@@ -23,6 +23,7 @@ paths:
   models_dir: models
 
 data:
+  figshare_zip_url: https://ndownloader.figshare.com/files/38030910
   subsets:
     - India
     - Japan
@@ -34,7 +35,9 @@ data:
     - .jpg
     - .jpeg
     - .png
+  stratify_min_count: 3
   smoke_subset_size: 50
+  report_sample_count: 16
 
 train:
   model_variant: yolov8n.pt
