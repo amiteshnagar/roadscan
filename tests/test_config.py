@@ -1,0 +1,82 @@
+"""Unit tests for configuration loading and reproducibility utilities."""
+
+import random
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from roadscan.config import ParamsConfig, Settings, load_params
+from roadscan.utils.seed import set_seed
+
+
+def test_load_default_params() -> None:
+    """Default params.yaml loads cleanly with expected RDD2022 classes."""
+    params = load_params()
+    assert isinstance(params, ParamsConfig)
+    assert params.project.name == "roadscan"
+    assert params.project.seed == 42
+    assert set(params.classes.keys()) == {"D00", "D10", "D20", "D40"}
+    assert params.classes["D40"].name == "pothole"
+    assert params.classes["D40"].id == 3
+
+
+def test_invalid_split_sum_raises(tmp_path: Path) -> None:
+    """Split ratios that do not sum to 1.0 fail validation."""
+    bad_yaml = tmp_path / "params.yaml"
+    bad_yaml.write_text(
+        """
+project:
+  name: roadscan
+  seed: 42
+classes:
+  D00: {id: 0, name: longitudinal_crack}
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  reports_dir: reports
+  models_dir: models
+data:
+  subsets: [India]
+  splits: {train: 0.5, val: 0.2, test: 0.2}
+  image_extensions: [.jpg]
+  smoke_subset_size: 10
+train:
+  model_variant: yolov8n.pt
+  epochs: 1
+  imgsz: 640
+  batch: 4
+  device: cpu
+  patience: 1
+  smoke_epochs: 1
+  smoke_imgsz: 320
+  smoke_batch: 4
+eval:
+  conf_threshold: 0.25
+  iou_threshold: 0.45
+  min_map50: 0.45
+serve:
+  max_image_mb: 10
+""".strip(),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValidationError, match="sum to 1.0"):
+        load_params(bad_yaml)
+
+
+def test_settings_env_override(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Environment variables override Settings defaults."""
+    monkeypatch.setenv("API_PORT", "9001")
+    monkeypatch.setenv("MODEL_VERSION", "v1.2.3")
+    settings = Settings(_env_file=None)
+    assert settings.api_port == 9001
+    assert settings.model_version == "v1.2.3"
+
+
+def test_set_seed_reproducible() -> None:
+    """Calling set_seed with the same seed reproduces stdlib random sequences."""
+    set_seed(123)
+    seq_a = [random.random() for _ in range(5)]
+    set_seed(123)
+    seq_b = [random.random() for _ in range(5)]
+    assert seq_a == seq_b
