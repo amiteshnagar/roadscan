@@ -1,7 +1,7 @@
 PYTHON ?= python
 VENV_DIR ?= .venv
 
-.PHONY: setup lint format test data train-smoke train evaluate gate export-onnx serve clean
+.PHONY: setup lint format test data train-smoke train evaluate gate export-onnx serve drift-report relabel-export clean
 
 setup:
 	$(PYTHON) -m venv $(VENV_DIR)
@@ -39,6 +39,12 @@ export-onnx:
 
 serve:
 	uvicorn roadscan.api.app:app --host 0.0.0.0 --port 8000
+
+drift-report:
+	$(PYTHON) -m roadscan.monitoring.drift
+
+relabel-export:
+	$(PYTHON) -m roadscan.monitoring.relabel_export
 
 clean:
 	rm -rf .pytest_cache .ruff_cache build dist *.egg-info

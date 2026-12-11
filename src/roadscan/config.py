@@ -112,6 +112,17 @@ class ServeConfig(BaseModel):
     default_imgsz: int = Field(gt=0)
 
 
+class MonitoringConfig(BaseModel):
+    """Drift reporting and active-learning relabel export configuration."""
+
+    reference_baseline_path: Path
+    drift_html_path: Path
+    drift_summary_path: Path
+    baseline_sample_limit: int = Field(gt=0)
+    low_conf_threshold: float = Field(gt=0.0, le=1.0)
+    low_conf_export_dir: Path
+
+
 class ParamsConfig(BaseModel):
     """Full schema for params.yaml."""
 
@@ -122,6 +133,7 @@ class ParamsConfig(BaseModel):
     train: TrainConfig
     eval: EvalConfig
     serve: ServeConfig
+    monitoring: MonitoringConfig
 
     @model_validator(mode="after")
     def validate_class_ids(self) -> "ParamsConfig":
@@ -153,6 +165,9 @@ class Settings(BaseSettings):
     confidence_threshold: float = 0.25
     iou_threshold: float = 0.45
     cors_origins: list[str] = ["*"]
+    prediction_log_path: Path = Path("logs/predictions.jsonl")
+    save_raw_prediction_images: bool = False
+    raw_capture_dir: Path = Path("logs/captured_images")
 
 
 def load_params(params_path: Path | None = None) -> ParamsConfig:

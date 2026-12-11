@@ -49,5 +49,9 @@ mlflow.db
 logs/
 *.log
 reports/smoke_*.json
+reports/drift_report.html
+reports/drift_summary.json
+reports/reference_baseline.csv
+reports/relabel_queue/
 .DS_Store
 Thumbs.db

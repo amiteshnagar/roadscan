@@ -76,3 +76,11 @@ serve:
     - image/png
     - image/webp
   default_imgsz: 640
+
+monitoring:
+  reference_baseline_path: reports/reference_baseline.csv
+  drift_html_path: reports/drift_report.html
+  drift_summary_path: reports/drift_summary.json
+  baseline_sample_limit: 200
+  low_conf_threshold: 0.45
+  low_conf_export_dir: reports/relabel_queue

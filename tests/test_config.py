@@ -73,6 +73,13 @@ serve:
   max_image_mb: 10
   allowed_mime_types: [image/jpeg, image/png]
   default_imgsz: 640
+monitoring:
+  reference_baseline_path: reports/reference_baseline.csv
+  drift_html_path: reports/drift_report.html
+  drift_summary_path: reports/drift_summary.json
+  baseline_sample_limit: 50
+  low_conf_threshold: 0.45
+  low_conf_export_dir: reports/relabel_queue
 """.strip(),
         encoding="utf-8",
     )
