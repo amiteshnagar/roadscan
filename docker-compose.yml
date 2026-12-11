@@ -1,0 +1,70 @@
+services:
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.22.5
+    container_name: roadscan-mlflow
+    command:
+      - mlflow
+      - server
+      - --backend-store-uri
+      - sqlite:////mlflow/mlflow.db
+      - --default-artifact-root
+      - /mlflow/artifacts
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5000"
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow-data:/mlflow
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: roadscan-api
+    ports:
+      - "8000:8000"
+    environment:
+      ROADSCAN_ENV: ${ROADSCAN_ENV:-production}
+      ROADSCAN_LOG_LEVEL: ${ROADSCAN_LOG_LEVEL:-INFO}
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MODEL_PATH: ${MODEL_PATH:-models/best.onnx}
+      MODEL_VERSION: ${MODEL_VERSION:-dev}
+      CONFIDENCE_THRESHOLD: ${CONFIDENCE_THRESHOLD:-0.25}
+      IOU_THRESHOLD: ${IOU_THRESHOLD:-0.45}
+      CORS_ORIGINS: '${CORS_ORIGINS:-["*"]}'
+    volumes:
+      - ./models:/app/models:ro
+    depends_on:
+      - mlflow
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  frontend:
+    image: nginx:1.27-alpine
+    container_name: roadscan-frontend
+    ports:
+      - "3000:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  mlflow-data:
