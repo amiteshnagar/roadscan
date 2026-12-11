@@ -103,3 +103,24 @@ def test_set_seed_reproducible() -> None:
     set_seed(123)
     seq_b = [random.random() for _ in range(5)]
     assert seq_a == seq_b
+
+
+def test_load_params_env_override_and_missing_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ROADSCAN_PARAMS_PATH overrides config location and missing paths raise clear errors."""
+    root_params = Path.cwd().resolve() / "params.yaml"
+    custom_params = tmp_path / "custom_params.yaml"
+    custom_params.write_text(
+        root_params.read_text(encoding="utf-8").replace("seed: 42", "seed: 99"),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setenv("ROADSCAN_PARAMS_PATH", str(custom_params))
+    loaded = load_params()
+    assert loaded.project.seed == 99
+
+    missing_path = tmp_path / "does_not_exist.yaml"
+    monkeypatch.setenv("ROADSCAN_PARAMS_PATH", str(missing_path))
+    with pytest.raises(FileNotFoundError, match="ROADSCAN_PARAMS_PATH"):
+        load_params()

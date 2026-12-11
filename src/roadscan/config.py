@@ -1,5 +1,6 @@
 """Configuration management for RoadScan (params.yaml + environment settings)."""
 
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -7,7 +8,7 @@ import yaml
 from pydantic import BaseModel, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path.cwd().resolve()
 DEFAULT_PARAMS_PATH = REPO_ROOT / "params.yaml"
 
 
@@ -170,9 +171,28 @@ class Settings(BaseSettings):
     raw_capture_dir: Path = Path("logs/captured_images")
 
 
+def resolve_params_path(params_path: Path | None = None) -> Path:
+    """Resolve the configuration file path from argument, ROADSCAN_PARAMS_PATH, or cwd."""
+    if params_path is not None:
+        return params_path.expanduser().resolve()
+    env_override = os.getenv("ROADSCAN_PARAMS_PATH")
+    if env_override:
+        return Path(env_override).expanduser().resolve()
+    cwd_params = Path.cwd().resolve() / "params.yaml"
+    if cwd_params.is_file():
+        return cwd_params
+    return DEFAULT_PARAMS_PATH
+
+
 def load_params(params_path: Path | None = None) -> ParamsConfig:
     """Load and validate project configuration from params.yaml."""
-    path = params_path or DEFAULT_PARAMS_PATH
+    path = resolve_params_path(params_path)
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"RoadScan configuration file not found at '{path}'. "
+            "Run from the project root directory or set the ROADSCAN_PARAMS_PATH "
+            "environment variable."
+        )
     with path.open("r", encoding="utf-8") as handle:
         raw = yaml.safe_load(handle)
     return ParamsConfig.model_validate(raw)
