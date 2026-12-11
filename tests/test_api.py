@@ -63,9 +63,13 @@ def test_health_and_model_info_loaded() -> None:
         assert set(info["classes"].keys()) == {"D00", "D10", "D20", "D40"}
 
 
-def test_predict_contract_and_prometheus_metrics() -> None:
+def test_predict_contract_and_prometheus_metrics(tmp_path: Path) -> None:
     """POST /predict conforms to the fixed API contract and updates Prometheus metrics."""
-    settings = Settings(_env_file=None, model_version="v0.1.0-test")
+    settings = Settings(
+        _env_file=None,
+        model_version="v0.1.0-test",
+        prediction_log_path=tmp_path / "predictions.jsonl",
+    )
     app = create_app(predictor=_FakePredictor(), settings=settings)
     img_bytes = _make_image_bytes("JPEG", (640, 480))
 
@@ -147,7 +151,7 @@ def test_predict_bad_inputs_and_missing_model(tmp_path: Path) -> None:
         assert resp.status_code == 503
 
 
-def test_predict_with_real_smoke_onnx() -> None:
+def test_predict_with_real_smoke_onnx(tmp_path: Path) -> None:
     """If smoke ONNX artifact exists locally, verify end-to-end ONNX Runtime serving."""
     smoke_onnx = REPO_ROOT / "models" / "smoke" / "best.onnx"
     if not smoke_onnx.exists():
@@ -162,7 +166,8 @@ def test_predict_with_real_smoke_onnx() -> None:
         default_imgsz=params.serve.default_imgsz,
         model_version="smoke-v0",
     )
-    app = create_app(predictor=predictor)
+    settings = Settings(_env_file=None, prediction_log_path=tmp_path / "predictions.jsonl")
+    app = create_app(predictor=predictor, settings=settings)
     with TestClient(app) as client:
         resp = client.post(
             "/predict",
