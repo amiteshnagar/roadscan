@@ -25,10 +25,11 @@ from roadscan.api.schemas import (
     PredictResponse,
 )
 from roadscan.config import REPO_ROOT, ParamsConfig, Settings, get_settings, load_params
+from roadscan.monitoring.logger import PredictionMetadataLogger
 
 
-def _resolve_model_path(model_path: Path) -> Path:
-    return model_path if model_path.is_absolute() else (REPO_ROOT / model_path)
+def _resolve_path(path: Path) -> Path:
+    return path if path.is_absolute() else (REPO_ROOT / path)
 
 
 def create_app(
@@ -46,11 +47,16 @@ def create_app(
         application.state.settings = resolved_settings
         application.state.params = resolved_params
         application.state.logger = logger
+        application.state.metadata_logger = PredictionMetadataLogger(
+            log_path=_resolve_path(resolved_settings.prediction_log_path),
+            save_raw_images=resolved_settings.save_raw_prediction_images,
+            raw_capture_dir=_resolve_path(resolved_settings.raw_capture_dir),
+        )
 
         if predictor is not None:
             application.state.predictor = predictor
         else:
-            model_file = _resolve_model_path(resolved_settings.model_path)
+            model_file = _resolve_path(resolved_settings.model_path)
             if model_file.exists():
                 application.state.predictor = OnnxRoadDamagePredictor(
                     model_path=model_file,
@@ -215,6 +221,18 @@ def create_app(
         confidences = [float(det["confidence"]) for det in detections]
         record_prediction_metrics(latency_seconds=infer_ms / 1000.0, confidences=confidences)
         REQUEST_COUNT.labels(endpoint="/predict", method="POST", status="200").inc()
+
+        metadata_logger = getattr(application.state, "metadata_logger", None)
+        if metadata_logger is not None:
+            metadata_logger.log_prediction(
+                request_id=request_id,
+                filename=file.filename,
+                image=rgb_image,
+                detections=detections,
+                latency_ms=infer_ms,
+                model_version=active_predictor.model_version,
+                raw_bytes=raw_bytes,
+            )
 
         logger.info(
             "Processed prediction request",
