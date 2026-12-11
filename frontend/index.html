@@ -3,12 +3,821 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>RoadScan — Road Damage Detection</title>
+    <title>RoadScan — Road Damage Detection Console</title>
+    <style>
+      :root {
+        --bg: #0b0f17;
+        --panel: #131a26;
+        --panel-alt: #1a2333;
+        --border: #263248;
+        --text: #e6edf7;
+        --muted: #93a4be;
+        --accent: #f59e0b;
+        --accent-hover: #fbbf24;
+        --ok: #10b981;
+        --warn: #f59e0b;
+        --err: #ef4444;
+        --d00: #ef4444;
+        --d10: #f59e0b;
+        --d20: #8b5cf6;
+        --d40: #10b981;
+        --radius: 12px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: radial-gradient(circle at top right, #162235 0%, var(--bg) 55%);
+        color: var(--text);
+        min-height: 100vh;
+      }
+
+      .container {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 24px 20px 48px;
+      }
+
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 22px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .brand-mark {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #f59e0b, #ef4444);
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        color: #0b0f17;
+        letter-spacing: -0.04em;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 1.35rem;
+        letter-spacing: -0.02em;
+      }
+
+      .subtitle {
+        margin: 2px 0 0;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+
+      .header-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .api-input-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 5px 10px;
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+
+      .api-input-group input {
+        background: transparent;
+        border: none;
+        color: var(--text);
+        font-size: 0.8rem;
+        width: 165px;
+        outline: none;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        background: var(--panel);
+        border: 1px solid var(--border);
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--muted);
+      }
+
+      .status-pill.ok .status-dot {
+        background: var(--ok);
+        box-shadow: 0 0 8px var(--ok);
+      }
+
+      .status-pill.degraded .status-dot {
+        background: var(--warn);
+      }
+
+      .status-pill.offline .status-dot {
+        background: var(--err);
+      }
+
+      .error-banner {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background: rgba(239, 68, 68, 0.14);
+        border: 1px solid rgba(239, 68, 68, 0.5);
+        color: #fecaca;
+        padding: 12px 16px;
+        border-radius: var(--radius);
+        margin-bottom: 18px;
+        font-size: 0.9rem;
+      }
+
+      .error-banner.visible {
+        display: flex;
+      }
+
+      .error-banner button {
+        background: transparent;
+        border: 1px solid rgba(254, 202, 202, 0.35);
+        color: #fecaca;
+        border-radius: 6px;
+        padding: 4px 10px;
+        cursor: pointer;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+        gap: 20px;
+        align-items: start;
+      }
+
+      @media (max-width: 920px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 18px;
+      }
+
+      .dropzone {
+        border: 2px dashed #334461;
+        border-radius: var(--radius);
+        padding: 26px 18px;
+        text-align: center;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background 0.15s ease;
+        background: rgba(26, 35, 51, 0.45);
+      }
+
+      .dropzone:hover,
+      .dropzone.dragover {
+        border-color: var(--accent);
+        background: rgba(245, 158, 11, 0.08);
+      }
+
+      .dropzone strong {
+        display: block;
+        font-size: 0.98rem;
+        margin-bottom: 4px;
+      }
+
+      .dropzone span {
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 14px;
+      }
+
+      .btn {
+        background: var(--accent);
+        color: #0b0f17;
+        border: none;
+        border-radius: 8px;
+        padding: 9px 16px;
+        font-weight: 700;
+        font-size: 0.88rem;
+        cursor: pointer;
+        transition: background 0.15s ease, opacity 0.15s ease;
+      }
+
+      .btn:hover:not(:disabled) {
+        background: var(--accent-hover);
+      }
+
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .btn-secondary {
+        background: var(--panel-alt);
+        color: var(--text);
+        border: 1px solid var(--border);
+      }
+
+      .btn-secondary:hover:not(:disabled) {
+        background: #222e42;
+      }
+
+      .canvas-wrap {
+        margin-top: 16px;
+        position: relative;
+        background: #070a10;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        min-height: 320px;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+      }
+
+      #preview-canvas {
+        display: none;
+        width: 100%;
+        height: auto;
+        max-height: 640px;
+        object-fit: contain;
+      }
+
+      #preview-canvas.visible {
+        display: block;
+      }
+
+      .canvas-empty {
+        color: var(--muted);
+        font-size: 0.9rem;
+        padding: 24px;
+        text-align: center;
+      }
+
+      .loading-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(11, 15, 23, 0.72);
+        display: none;
+        place-items: center;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+
+      .loading-overlay.visible {
+        display: grid;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+
+      .stat {
+        background: var(--panel-alt);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+      }
+
+      .stat-label {
+        font-size: 0.75rem;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .stat-value {
+        margin-top: 4px;
+        font-size: 1.05rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .slider-box {
+        background: var(--panel-alt);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px;
+        margin-bottom: 16px;
+      }
+
+      .slider-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.86rem;
+        margin-bottom: 8px;
+      }
+
+      .slider-head output {
+        font-weight: 700;
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+      }
+
+      input[type="range"] {
+        width: 100%;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.78rem;
+        background: var(--panel-alt);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 4px 10px;
+      }
+
+      .swatch {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+      }
+
+      .detections-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-height: 360px;
+        overflow-y: auto;
+      }
+
+      .det-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        background: var(--panel-alt);
+        border: 1px solid var(--border);
+        border-left-width: 4px;
+        border-radius: 8px;
+        padding: 9px 12px;
+        font-size: 0.85rem;
+      }
+
+      .det-meta {
+        font-size: 0.75rem;
+        color: var(--muted);
+        margin-top: 2px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .det-conf {
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .empty-dets {
+        color: var(--muted);
+        font-size: 0.85rem;
+        padding: 14px 4px;
+      }
+    </style>
   </head>
   <body>
-    <main>
-      <h1>RoadScan</h1>
-      <p>Frontend placeholder — UI integration will be implemented in Phase 5.</p>
-    </main>
+    <div class="container">
+      <header>
+        <div class="brand">
+          <div class="brand-mark">RS</div>
+          <div>
+            <h1>RoadScan</h1>
+            <p class="subtitle">YOLOv8 + ONNX Runtime Road Damage Inspector (RDD2022)</p>
+          </div>
+        </div>
+        <div class="header-controls">
+          <label class="api-input-group" title="FastAPI base URL">
+            API:
+            <input id="api-base-input" type="text" value="" placeholder="Same origin" />
+          </label>
+          <div id="health-pill" class="status-pill">
+            <span class="status-dot"></span>
+            <span id="health-text">Checking API…</span>
+          </div>
+        </div>
+      </header>
+
+      <div id="error-banner" class="error-banner" role="alert">
+        <span id="error-message"></span>
+        <button id="dismiss-error" type="button">Dismiss</button>
+      </div>
+
+      <main class="layout">
+        <section class="card">
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload road image">
+            <strong>Drop a road image here, click to browse, or paste from clipboard</strong>
+            <span id="file-label">Supports JPEG, PNG, or WebP</span>
+            <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+          </div>
+
+          <div class="toolbar">
+            <div>
+              <button id="predict-btn" class="btn" type="button" disabled>Detect Road Damage</button>
+              <button id="clear-btn" class="btn btn-secondary" type="button" disabled>Clear</button>
+            </div>
+            <span id="image-dims" class="subtitle">—</span>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="preview-canvas"></canvas>
+            <div id="canvas-empty" class="canvas-empty">
+              Upload a road image to inspect longitudinal cracks (D00), transverse cracks (D10),
+              alligator cracks (D20), and potholes (D40).
+            </div>
+            <div id="loading-overlay" class="loading-overlay">Running ONNX inference…</div>
+          </div>
+        </section>
+
+        <aside class="card">
+          <div class="stats-grid">
+            <div class="stat">
+              <div class="stat-label">Latency</div>
+              <div id="stat-latency" class="stat-value">—</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Model Version</div>
+              <div id="stat-version" class="stat-value">—</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Visible Detections</div>
+              <div id="stat-count" class="stat-value">0</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Max Confidence</div>
+              <div id="stat-max-conf" class="stat-value">—</div>
+            </div>
+          </div>
+
+          <div class="slider-box">
+            <div class="slider-head">
+              <label for="conf-slider">Client-side Confidence Filter</label>
+              <output id="conf-value">0.25</output>
+            </div>
+            <input id="conf-slider" type="range" min="0.05" max="0.95" step="0.01" value="0.25" />
+          </div>
+
+          <div class="legend" id="class-legend">
+            <span class="legend-item"><span class="swatch" style="background: var(--d00)"></span>D00 Longitudinal (<b data-code="D00">0</b>)</span>
+            <span class="legend-item"><span class="swatch" style="background: var(--d10)"></span>D10 Transverse (<b data-code="D10">0</b>)</span>
+            <span class="legend-item"><span class="swatch" style="background: var(--d20)"></span>D20 Alligator (<b data-code="D20">0</b>)</span>
+            <span class="legend-item"><span class="swatch" style="background: var(--d40)"></span>D40 Pothole (<b data-code="D40">0</b>)</span>
+          </div>
+
+          <div id="detections-list" class="detections-list">
+            <div class="empty-dets">No predictions yet.</div>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <script>
+      const CLASS_COLORS = {
+        D00: "#ef4444",
+        D10: "#f59e0b",
+        D20: "#8b5cf6",
+        D40: "#10b981",
+      };
+
+      const dropzone = document.getElementById("dropzone");
+      const fileInput = document.getElementById("file-input");
+      const fileLabel = document.getElementById("file-label");
+      const predictBtn = document.getElementById("predict-btn");
+      const clearBtn = document.getElementById("clear-btn");
+      const canvas = document.getElementById("preview-canvas");
+      const ctx = canvas.getContext("2d");
+      const canvasEmpty = document.getElementById("canvas-empty");
+      const loadingOverlay = document.getElementById("loading-overlay");
+      const imageDims = document.getElementById("image-dims");
+      const confSlider = document.getElementById("conf-slider");
+      const confValue = document.getElementById("conf-value");
+      const statLatency = document.getElementById("stat-latency");
+      const statVersion = document.getElementById("stat-version");
+      const statCount = document.getElementById("stat-count");
+      const statMaxConf = document.getElementById("stat-max-conf");
+      const detectionsList = document.getElementById("detections-list");
+      const healthPill = document.getElementById("health-pill");
+      const healthText = document.getElementById("health-text");
+      const errorBanner = document.getElementById("error-banner");
+      const errorMessage = document.getElementById("error-message");
+      const dismissError = document.getElementById("dismiss-error");
+      const apiBaseInput = document.getElementById("api-base-input");
+
+      const defaultBase =
+        window.location.protocol === "file:" ? "http://127.0.0.1:8000" : window.location.origin;
+      apiBaseInput.value = defaultBase;
+
+      let selectedFile = null;
+      let loadedImage = null;
+      let lastResponse = null;
+
+      function getApiBase() {
+        return apiBaseInput.value.trim().replace(/\/+$/, "");
+      }
+
+      function showError(msg) {
+        errorMessage.textContent = msg;
+        errorBanner.classList.add("visible");
+      }
+
+      function clearError() {
+        errorBanner.classList.remove("visible");
+        errorMessage.textContent = "";
+      }
+
+      dismissError.addEventListener("click", clearError);
+
+      async function checkHealth() {
+        const base = getApiBase();
+        healthPill.classList.remove("ok", "degraded", "offline");
+        try {
+          const res = await fetch(`${base}/health`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          statVersion.textContent = data.model_version || "—";
+          if (data.model_loaded) {
+            healthPill.classList.add("ok");
+            healthText.textContent = `Ready (${data.model_version})`;
+          } else {
+            healthPill.classList.add("degraded");
+            healthText.textContent = "Model not loaded";
+          }
+
+          const infoRes = await fetch(`${base}/model-info`);
+          if (infoRes.ok) {
+            const info = await infoRes.json();
+            if (typeof info.confidence_threshold === "number") {
+              confSlider.value = info.confidence_threshold.toFixed(2);
+              confValue.textContent = Number(confSlider.value).toFixed(2);
+            }
+          }
+        } catch (err) {
+          healthPill.classList.add("offline");
+          healthText.textContent = "API unreachable";
+        }
+      }
+
+      apiBaseInput.addEventListener("change", checkHealth);
+
+      function loadSelectedFile(file) {
+        clearError();
+        if (!file) return;
+        selectedFile = file;
+        lastResponse = null;
+        fileLabel.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            loadedImage = img;
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0);
+            canvas.classList.add("visible");
+            canvasEmpty.style.display = "none";
+            imageDims.textContent = `${img.naturalWidth} × ${img.naturalHeight} px`;
+            predictBtn.disabled = false;
+            clearBtn.disabled = false;
+            renderDetections();
+          };
+          img.onerror = () => {
+            showError("Could not decode the selected file as an image.");
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function renderDetections() {
+        const threshold = Number(confSlider.value);
+        confValue.textContent = threshold.toFixed(2);
+
+        if (loadedImage) {
+          canvas.width = loadedImage.naturalWidth;
+          canvas.height = loadedImage.naturalHeight;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(loadedImage, 0, 0);
+        }
+
+        const counts = { D00: 0, D10: 0, D20: 0, D40: 0 };
+        const allDets = lastResponse ? lastResponse.detections : [];
+        const filtered = allDets.filter((d) => d.confidence >= threshold);
+
+        for (const det of filtered) {
+          if (Object.hasOwn(counts, det.code)) {
+            counts[det.code] += 1;
+          }
+          const [x1, y1, x2, y2] = det.bbox;
+          const color = CLASS_COLORS[det.code] || "#38bdf8";
+          const lineWidth = Math.max(2, Math.round(canvas.width / 260));
+          const fontSize = Math.max(13, Math.round(canvas.width / 46));
+
+          ctx.strokeStyle = color;
+          ctx.lineWidth = lineWidth;
+          ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+
+          const label = `${det.code} ${det.class.replace("_", " ")} ${(det.confidence * 100).toFixed(0)}%`;
+          ctx.font = `600 ${fontSize}px system-ui, sans-serif`;
+          const textWidth = ctx.measureText(label).width;
+          const padX = 6;
+          const boxH = fontSize + 8;
+          const labelY = y1 - boxH >= 0 ? y1 - boxH : y1;
+
+          ctx.fillStyle = color;
+          ctx.fillRect(x1, labelY, textWidth + padX * 2, boxH);
+          ctx.fillStyle = "#ffffff";
+          ctx.textBaseline = "top";
+          ctx.fillText(label, x1 + padX, labelY + 4);
+        }
+
+        for (const [code, count] of Object.entries(counts)) {
+          const el = document.querySelector(`b[data-code="${code}"]`);
+          if (el) el.textContent = String(count);
+        }
+
+        if (!lastResponse) {
+          statLatency.textContent = "—";
+          statCount.textContent = "0";
+          statMaxConf.textContent = "—";
+          detectionsList.innerHTML = `<div class="empty-dets">${
+            selectedFile ? "Click 'Detect Road Damage' to run inference." : "No predictions yet."
+          }</div>`;
+          return;
+        }
+
+        statLatency.textContent = `${lastResponse.latency_ms.toFixed(1)} ms`;
+        statVersion.textContent = lastResponse.model_version;
+        statCount.textContent = `${filtered.length} / ${allDets.length}`;
+        statMaxConf.textContent = filtered.length
+          ? `${(Math.max(...filtered.map((d) => d.confidence)) * 100).toFixed(1)}%`
+          : "—";
+
+        if (filtered.length === 0) {
+          detectionsList.innerHTML = `<div class="empty-dets">No detections at confidence ≥ ${threshold.toFixed(
+            2
+          )}.</div>`;
+          return;
+        }
+
+        detectionsList.innerHTML = "";
+        for (const det of filtered) {
+          const color = CLASS_COLORS[det.code] || "#38bdf8";
+          const row = document.createElement("div");
+          row.className = "det-row";
+          row.style.borderLeftColor = color;
+          row.innerHTML = `
+            <div>
+              <strong>${det.code} · ${det.class.replace("_", " ")}</strong>
+              <div class="det-meta">bbox: [${det.bbox.map((v) => v.toFixed(1)).join(", ")}]</div>
+            </div>
+            <span class="det-conf">${(det.confidence * 100).toFixed(1)}%</span>
+          `;
+          detectionsList.appendChild(row);
+        }
+      }
+
+      async function runPredict() {
+        if (!selectedFile) return;
+        clearError();
+        loadingOverlay.classList.add("visible");
+        predictBtn.disabled = true;
+
+        try {
+          const formData = new FormData();
+          formData.append("file", selectedFile);
+
+          const res = await fetch(`${getApiBase()}/predict`, {
+            method: "POST",
+            body: formData,
+          });
+          const payload = await res.json().catch(() => null);
+          if (!res.ok) {
+            const detail = payload && payload.detail ? payload.detail : `HTTP ${res.status}`;
+            throw new Error(`Prediction failed (${res.status}): ${detail}`);
+          }
+
+          lastResponse = payload;
+          imageDims.textContent = `${payload.image.width} × ${payload.image.height} px`;
+          renderDetections();
+        } catch (err) {
+          showError(err instanceof Error ? err.message : "Network error while calling /predict.");
+        } finally {
+          loadingOverlay.classList.remove("visible");
+          predictBtn.disabled = !selectedFile;
+        }
+      }
+
+      dropzone.addEventListener("click", () => fileInput.click());
+      dropzone.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+
+      fileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) loadSelectedFile(file);
+      });
+
+      ["dragenter", "dragover"].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropzone.classList.add("dragover");
+        });
+      });
+
+      ["dragleave", "drop"].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropzone.classList.remove("dragover");
+        });
+      });
+
+      dropzone.addEventListener("drop", (e) => {
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) loadSelectedFile(file);
+      });
+
+      window.addEventListener("paste", (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        for (const item of items) {
+          if (item.type.startsWith("image/")) {
+            const file = item.getAsFile();
+            if (file) loadSelectedFile(file);
+            break;
+          }
+        }
+      });
+
+      predictBtn.addEventListener("click", runPredict);
+      confSlider.addEventListener("input", renderDetections);
+
+      clearBtn.addEventListener("click", () => {
+        selectedFile = null;
+        loadedImage = null;
+        lastResponse = null;
+        fileInput.value = "";
+        fileLabel.textContent = "Supports JPEG, PNG, or WebP";
+        imageDims.textContent = "—";
+        canvas.classList.remove("visible");
+        canvasEmpty.style.display = "block";
+        predictBtn.disabled = true;
+        clearBtn.disabled = true;
+        clearError();
+        renderDetections();
+      });
+
+      checkHealth();
+    </script>
   </body>
 </html>
