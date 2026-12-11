@@ -152,6 +152,7 @@ class Settings(BaseSettings):
     model_version: str = "dev"
     confidence_threshold: float = 0.25
     iou_threshold: float = 0.45
+    cors_origins: list[str] = ["*"]
 
 
 def load_params(params_path: Path | None = None) -> ParamsConfig:

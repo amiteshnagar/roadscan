@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import FastAPI, File, HTTPException, Response, UploadFile, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from PIL import Image, UnidentifiedImageError
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
@@ -82,6 +84,25 @@ def create_app(
         description="ONNX Runtime serving API for YOLOv8 road damage detection",
         lifespan=lifespan,
     )
+
+    allow_creds = "*" not in resolved_settings.cors_origins
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=resolved_settings.cors_origins,
+        allow_credentials=allow_creds,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @application.get("/", include_in_schema=False)
+    def serve_frontend() -> FileResponse:
+        frontend_file = REPO_ROOT / "frontend" / "index.html"
+        if not frontend_file.exists():
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Frontend index.html not found.",
+            )
+        return FileResponse(frontend_file)
 
     @application.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse:
