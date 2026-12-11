@@ -1,0 +1,56 @@
+project:
+  name: roadscan
+  seed: 42
+
+classes:
+  D00:
+    id: 0
+    name: longitudinal_crack
+  D10:
+    id: 1
+    name: transverse_crack
+  D20:
+    id: 2
+    name: alligator_crack
+  D40:
+    id: 3
+    name: pothole
+
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  reports_dir: reports
+  models_dir: models
+
+data:
+  subsets:
+    - India
+    - Japan
+  splits:
+    train: 0.70
+    val: 0.15
+    test: 0.15
+  image_extensions:
+    - .jpg
+    - .jpeg
+    - .png
+  smoke_subset_size: 50
+
+train:
+  model_variant: yolov8n.pt
+  epochs: 50
+  imgsz: 640
+  batch: 16
+  device: "0"
+  patience: 10
+  smoke_epochs: 1
+  smoke_imgsz: 320
+  smoke_batch: 4
+
+eval:
+  conf_threshold: 0.25
+  iou_threshold: 0.45
+  min_map50: 0.45
+
+serve:
+  max_image_mb: 10

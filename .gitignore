@@ -1,0 +1,50 @@
+# Python & environments
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Secrets & local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Datasets (tracked via DVC, never committed to git)
+data/raw/
+data/interim/
+data/processed/
+*.zip
+*.tar
+*.tar.gz
+
+# Model weights & MLflow artifacts (tracked via DVC / MLflow)
+models/
+*.pt
+*.pth
+*.onnx
+*.bin
+mlruns/
+mlartifacts/
+mlflow.db
+
+# DVC local cache & temp
+.dvc/cache/
+.dvc/tmp/
+
+# Logs & OS files
+logs/
+*.log
+.DS_Store
+Thumbs.db
