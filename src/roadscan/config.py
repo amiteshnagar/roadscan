@@ -66,14 +66,29 @@ class TrainConfig(BaseModel):
     """YOLOv8 training hyperparameters."""
 
     model_variant: str
+    allowed_variants: list[str]
     epochs: int = Field(gt=0)
     imgsz: int = Field(gt=0)
     batch: int = Field(gt=0)
     device: str
     patience: int = Field(ge=0)
+    lr0: float = Field(gt=0.0)
+    optimizer: str
+    workers: int = Field(ge=0)
+    runs_dir: Path
     smoke_epochs: int = Field(gt=0)
     smoke_imgsz: int = Field(gt=0)
     smoke_batch: int = Field(gt=0)
+    smoke_workers: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def validate_variant(self) -> "TrainConfig":
+        """Ensure default model_variant is in allowed_variants."""
+        if self.model_variant not in self.allowed_variants:
+            raise ValueError(
+                f"model_variant {self.model_variant!r} must be one of {self.allowed_variants}"
+            )
+        return self
 
 
 class EvalConfig(BaseModel):

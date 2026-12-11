@@ -11,6 +11,7 @@ requires-python = ">=3.11,<3.12"
 dependencies = [
   "dvc>=3.50,<4.0",
   "matplotlib>=3.8,<4.0",
+  "mlflow>=2.14,<3.0",
   "pillow>=10.0,<12.0",
   "pydantic>=2.6,<3.0",
   "pydantic-settings>=2.2,<3.0",
@@ -18,7 +19,11 @@ dependencies = [
   "remotezip>=0.12.3,<1.0",
   "requests>=2.31,<3.0",
   "scikit-learn>=1.4,<2.0",
+  "sqlalchemy>=2.0,<2.1",
+  "torch>=2.2,<3.0",
+  "torchvision>=0.17,<1.0",
   "tqdm>=4.66,<5.0",
+  "ultralytics>=8.2,<9.0",
 ]
 
 [project.optional-dependencies]

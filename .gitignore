@@ -31,6 +31,7 @@ data/processed/
 
 # Model weights & MLflow artifacts (tracked via DVC / MLflow)
 models/
+runs/
 *.pt
 *.pth
 *.onnx

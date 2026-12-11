@@ -46,14 +46,20 @@ data:
   report_sample_count: 4
 train:
   model_variant: yolov8n.pt
+  allowed_variants: [yolov8n.pt, yolov8s.pt, yolov8m.pt]
   epochs: 1
   imgsz: 640
   batch: 4
   device: cpu
   patience: 1
+  lr0: 0.01
+  optimizer: auto
+  workers: 0
+  runs_dir: runs/train
   smoke_epochs: 1
   smoke_imgsz: 320
   smoke_batch: 4
+  smoke_workers: 0
 eval:
   conf_threshold: 0.25
   iou_threshold: 0.45
