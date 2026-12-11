@@ -173,3 +173,32 @@ def test_predict_with_real_smoke_onnx() -> None:
         assert body["image"] == {"width": 600, "height": 600}
         assert body["model_version"] == "smoke-v0"
         assert isinstance(body["detections"], list)
+
+
+def test_cors_and_frontend_route() -> None:
+    """CORS headers and GET / frontend UI route work as configured."""
+    settings = Settings(
+        _env_file=None,
+        model_version="v0.1.0-test",
+        cors_origins=["http://localhost:3000"],
+    )
+    app = create_app(predictor=_FakePredictor(), settings=settings)
+
+    with TestClient(app) as client:
+        ui_resp = client.get("/")
+        assert ui_resp.status_code == 200
+        assert "text/html" in ui_resp.headers["content-type"]
+        assert "preview-canvas" in ui_resp.text
+        assert "conf-slider" in ui_resp.text
+        assert "/predict" in ui_resp.text
+
+        preflight = client.options(
+            "/predict",
+            headers={
+                "Origin": "http://localhost:3000",
+                "Access-Control-Request-Method": "POST",
+            },
+        )
+        assert preflight.status_code == 200
+        assert preflight.headers.get("access-control-allow-origin") == "http://localhost:3000"
+        assert preflight.headers.get("access-control-allow-credentials") == "true"
