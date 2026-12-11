@@ -1,0 +1,94 @@
+{
+  "seed": 42,
+  "total_images": 18212,
+  "total_boxes": 23300,
+  "empty_images": 7089,
+  "empty_ratio": 0.3892,
+  "class_counts": {
+    "D00": 5604,
+    "D10": 4047,
+    "D20": 8219,
+    "D40": 5430
+  },
+  "image_sizes": {
+    "width": {
+      "min": 540,
+      "median": 600.0,
+      "max": 1080
+    },
+    "height": {
+      "min": 540,
+      "median": 600.0,
+      "max": 1080
+    },
+    "top_resolutions": {
+      "600x600": 10187,
+      "720x720": 7706,
+      "1024x1024": 147,
+      "540x540": 124,
+      "1080x1080": 48
+    }
+  },
+  "ignored_class_counts": {
+    "D01": 179,
+    "D0w0": 1,
+    "D11": 45,
+    "D43": 793,
+    "D44": 5057,
+    "D50": 3581
+  },
+  "degenerate_boxes_dropped": 1,
+  "missing_xml_count": 0,
+  "smoke_counts": {
+    "train": 35,
+    "val": 7,
+    "test": 8
+  },
+  "splits": {
+    "train": {
+      "num_images": 12748,
+      "empty_images": 4962,
+      "empty_ratio": 0.3892,
+      "countries": {
+        "India": 5394,
+        "Japan": 7354
+      },
+      "class_counts": {
+        "D00": 3914,
+        "D10": 2826,
+        "D20": 5739,
+        "D40": 3824
+      }
+    },
+    "val": {
+      "num_images": 2732,
+      "empty_images": 1064,
+      "empty_ratio": 0.3895,
+      "countries": {
+        "India": 1157,
+        "Japan": 1575
+      },
+      "class_counts": {
+        "D00": 823,
+        "D10": 600,
+        "D20": 1263,
+        "D40": 810
+      }
+    },
+    "test": {
+      "num_images": 2732,
+      "empty_images": 1063,
+      "empty_ratio": 0.3891,
+      "countries": {
+        "India": 1155,
+        "Japan": 1577
+      },
+      "class_counts": {
+        "D00": 867,
+        "D10": 621,
+        "D20": 1217,
+        "D40": 796
+      }
+    }
+  }
+}

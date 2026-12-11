@@ -1,0 +1,44 @@
+stages:
+  download:
+    cmd: python -m roadscan.data.download
+    deps:
+      - src/roadscan/data/download.py
+    params:
+      - data.figshare_zip_url
+      - data.subsets
+    outs:
+      - data/raw/archives
+      - data/raw/download_manifest.json
+
+  prepare:
+    cmd: python -m roadscan.data.split
+    deps:
+      - src/roadscan/data/voc_to_yolo.py
+      - src/roadscan/data/split.py
+      - data/raw/archives
+      - data/raw/download_manifest.json
+    params:
+      - project.seed
+      - classes
+      - data.subsets
+      - data.splits
+      - data.image_extensions
+      - data.stratify_min_count
+      - data.smoke_subset_size
+    outs:
+      - data/processed
+
+  report:
+    cmd: python -m roadscan.data.report
+    deps:
+      - src/roadscan/data/report.py
+      - data/processed
+    params:
+      - project.seed
+      - classes
+      - data.report_sample_count
+    metrics:
+      - reports/data_summary.json:
+          cache: false
+    outs:
+      - reports/figures/sample_grid.png

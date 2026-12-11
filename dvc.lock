@@ -1,0 +1,118 @@
+schema: '2.0'
+stages:
+  download:
+    cmd: python -m roadscan.data.download
+    deps:
+    - path: src/roadscan/data/download.py
+      hash: md5
+      md5: be21f94df11fcb27e1f2bf455a51f245
+      size: 8482
+    params:
+      params.yaml:
+        data.figshare_zip_url: https://ndownloader.figshare.com/files/38030910
+        data.subsets:
+        - India
+        - Japan
+    outs:
+    - path: data/raw/archives
+      hash: md5
+      md5: a451d65fe01f8cb34bbeeba4863b5881.dir
+      size: 1599308002
+      nfiles: 2
+    - path: data/raw/download_manifest.json
+      hash: md5
+      md5: 16c83d27c11a587b4ba2ea1a7c6a4529
+      size: 475
+  prepare:
+    cmd: python -m roadscan.data.split
+    deps:
+    - path: data/raw/archives
+      hash: md5
+      md5: a451d65fe01f8cb34bbeeba4863b5881.dir
+      size: 1599308002
+      nfiles: 2
+    - path: data/raw/download_manifest.json
+      hash: md5
+      md5: 16c83d27c11a587b4ba2ea1a7c6a4529
+      size: 475
+    - path: src/roadscan/data/split.py
+      hash: md5
+      md5: caf22da43000ee2247ea9b9202e75239
+      size: 12401
+    - path: src/roadscan/data/voc_to_yolo.py
+      hash: md5
+      md5: 64fe00ac64cad283922ed5c5edd842c4
+      size: 5895
+    params:
+      params.yaml:
+        classes:
+          D00:
+            id: 0
+            name: longitudinal_crack
+          D10:
+            id: 1
+            name: transverse_crack
+          D20:
+            id: 2
+            name: alligator_crack
+          D40:
+            id: 3
+            name: pothole
+        data.image_extensions:
+        - .jpg
+        - .jpeg
+        - .png
+        data.smoke_subset_size: 50
+        data.splits:
+          train: 0.7
+          val: 0.15
+          test: 0.15
+        data.stratify_min_count: 3
+        data.subsets:
+        - India
+        - Japan
+        project.seed: 42
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: 04b453fd2465ac87eb867837c8555e95.dir
+      size: 1376821309
+      nfiles: 36527
+  report:
+    cmd: python -m roadscan.data.report
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: 04b453fd2465ac87eb867837c8555e95.dir
+      size: 1376821309
+      nfiles: 36527
+    - path: src/roadscan/data/report.py
+      hash: md5
+      md5: ba3baf8b2ed1bee22facd62f642ce559
+      size: 7560
+    params:
+      params.yaml:
+        classes:
+          D00:
+            id: 0
+            name: longitudinal_crack
+          D10:
+            id: 1
+            name: transverse_crack
+          D20:
+            id: 2
+            name: alligator_crack
+          D40:
+            id: 3
+            name: pothole
+        data.report_sample_count: 16
+        project.seed: 42
+    outs:
+    - path: reports/data_summary.json
+      hash: md5
+      md5: 59cb68be98a851bff2ada6b523a55f5a
+      size: 1785
+    - path: reports/figures/sample_grid.png
+      hash: md5
+      md5: 23ceb5875230992d351dfb161523c386
+      size: 4695103

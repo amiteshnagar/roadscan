@@ -1,0 +1,6 @@
+[core]
+    remote = localstore
+[cache]
+    type = "hardlink,copy"
+['remote "localstore"']
+    url = ../.dvc_store
