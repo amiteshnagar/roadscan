@@ -6,7 +6,7 @@ VENV_DIR ?= .venv
 setup:
 	$(PYTHON) -m venv $(VENV_DIR)
 	$(VENV_DIR)/bin/pip install --upgrade pip
-	$(VENV_DIR)/bin/pip install -e ".[dev]"
+	$(VENV_DIR)/bin/pip install -e ".[all]"
 
 lint:
 	ruff check .
