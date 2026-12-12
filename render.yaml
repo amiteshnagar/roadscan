@@ -22,3 +22,5 @@ services:
         value: "0.25"
       - key: IOU_THRESHOLD
         value: "0.45"
+      - key: CORS_ORIGINS
+        value: '["https://roaddamage.netlify.app","https://roadscan-ygp6.onrender.com","http://localhost:3000","http://127.0.0.1:8000"]'

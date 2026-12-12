@@ -166,7 +166,15 @@ class Settings(BaseSettings):
     model_version: str = "dev"
     confidence_threshold: float = 0.25
     iou_threshold: float = 0.45
-    cors_origins: list[str] = ["*"]
+    cors_origins: list[str] = [
+        "https://roaddamage.netlify.app",
+        "https://roadscan-ygp6.onrender.com",
+        "http://localhost:3000",
+        "http://localhost:8000",
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:8000",
+        "http://127.0.0.1:8001",
+    ]
     prediction_log_path: Path = Path("logs/predictions.jsonl")
     save_raw_prediction_images: bool = False
     raw_capture_dir: Path = Path("logs/captured_images")

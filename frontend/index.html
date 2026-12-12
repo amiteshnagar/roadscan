@@ -107,7 +107,8 @@
         border: none;
         color: var(--text);
         font-size: 0.8rem;
-        width: 165px;
+        width: 235px;
+        max-width: 55vw;
         outline: none;
       }
 
@@ -435,9 +436,14 @@
         <div class="header-controls">
           <label class="api-input-group" title="FastAPI base URL">
             API:
-            <input id="api-base-input" type="text" value="" placeholder="Same origin" />
+            <input
+              id="api-base-input"
+              type="text"
+              value=""
+              placeholder="https://roadscan-ygp6.onrender.com"
+            />
           </label>
-          <div id="health-pill" class="status-pill">
+          <div id="health-pill" class="status-pill" title="Click to re-check backend health" style="cursor: pointer">
             <span class="status-dot"></span>
             <span id="health-text">Checking API…</span>
           </div>
@@ -549,9 +555,24 @@
       const dismissError = document.getElementById("dismiss-error");
       const apiBaseInput = document.getElementById("api-base-input");
 
-      const defaultBase =
-        window.location.protocol === "file:" ? "http://127.0.0.1:8000" : window.location.origin;
-      apiBaseInput.value = defaultBase;
+      const PRODUCTION_API_URL = "https://roadscan-ygp6.onrender.com";
+
+      function resolveDefaultApiBase() {
+        const { protocol, hostname, origin } = window.location;
+        if (protocol === "file:") {
+          return "http://127.0.0.1:8000";
+        }
+        if (
+          hostname === "localhost" ||
+          hostname === "127.0.0.1" ||
+          hostname === "roadscan-ygp6.onrender.com"
+        ) {
+          return origin;
+        }
+        return PRODUCTION_API_URL;
+      }
+
+      apiBaseInput.value = resolveDefaultApiBase();
 
       let selectedFile = null;
       let loadedImage = null;
@@ -559,6 +580,16 @@
 
       function getApiBase() {
         return apiBaseInput.value.trim().replace(/\/+$/, "");
+      }
+
+      async function fetchWithTimeout(url, options = {}, timeoutMs = 30000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          return await fetch(url, { ...options, signal: controller.signal });
+        } finally {
+          clearTimeout(timer);
+        }
       }
 
       function showError(msg) {
@@ -573,37 +604,63 @@
 
       dismissError.addEventListener("click", clearError);
 
-      async function checkHealth() {
+      async function checkHealth(retries = 2) {
         const base = getApiBase();
         healthPill.classList.remove("ok", "degraded", "offline");
-        try {
-          const res = await fetch(`${base}/health`);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
-          statVersion.textContent = data.model_version || "—";
-          if (data.model_loaded) {
-            healthPill.classList.add("ok");
-            healthText.textContent = `Ready (${data.model_version})`;
-          } else {
-            healthPill.classList.add("degraded");
-            healthText.textContent = "Model not loaded";
-          }
+        healthText.textContent = "Checking API…";
 
-          const infoRes = await fetch(`${base}/model-info`);
-          if (infoRes.ok) {
-            const info = await infoRes.json();
-            if (typeof info.confidence_threshold === "number") {
-              confSlider.value = info.confidence_threshold.toFixed(2);
-              confValue.textContent = Number(confSlider.value).toFixed(2);
+        for (let attempt = 0; attempt <= retries; attempt += 1) {
+          try {
+            const res = await fetchWithTimeout(`${base}/health`, {}, 25000);
+            if (!res.ok) {
+              if ([502, 503, 504].includes(res.status) && attempt < retries) {
+                healthPill.classList.add("degraded");
+                healthText.textContent = "Waking backend…";
+                await new Promise((r) => setTimeout(r, 3000));
+                continue;
+              }
+              throw new Error(`HTTP ${res.status}`);
             }
+
+            const data = await res.json();
+            healthPill.classList.remove("ok", "degraded", "offline");
+            statVersion.textContent = data.model_version || "—";
+            if (data.model_loaded) {
+              healthPill.classList.add("ok");
+              healthText.textContent = `Ready (${data.model_version})`;
+            } else {
+              healthPill.classList.add("degraded");
+              healthText.textContent = "Model not loaded";
+            }
+
+            const infoRes = await fetchWithTimeout(`${base}/model-info`, {}, 15000);
+            if (infoRes.ok) {
+              const info = await infoRes.json();
+              if (typeof info.confidence_threshold === "number") {
+                confSlider.value = info.confidence_threshold.toFixed(2);
+                confValue.textContent = Number(confSlider.value).toFixed(2);
+              }
+            }
+            return;
+          } catch (err) {
+            const isTransient =
+              err instanceof DOMException && err.name === "AbortError" ||
+              err instanceof TypeError;
+            if (isTransient && attempt < retries) {
+              healthPill.classList.add("degraded");
+              healthText.textContent = "Waking backend (cold start)…";
+              await new Promise((r) => setTimeout(r, 3000));
+              continue;
+            }
+            healthPill.classList.remove("ok", "degraded", "offline");
+            healthPill.classList.add("offline");
+            healthText.textContent = "API unreachable";
           }
-        } catch (err) {
-          healthPill.classList.add("offline");
-          healthText.textContent = "API unreachable";
         }
       }
 
-      apiBaseInput.addEventListener("change", checkHealth);
+      apiBaseInput.addEventListener("change", () => checkHealth(2));
+      healthPill.addEventListener("click", () => checkHealth(2));
 
       function loadSelectedFile(file) {
         clearError();
@@ -734,13 +791,22 @@
           const formData = new FormData();
           formData.append("file", selectedFile);
 
-          const res = await fetch(`${getApiBase()}/predict`, {
-            method: "POST",
-            body: formData,
-          });
+          const res = await fetchWithTimeout(
+            `${getApiBase()}/predict`,
+            {
+              method: "POST",
+              body: formData,
+            },
+            60000
+          );
           const payload = await res.json().catch(() => null);
           if (!res.ok) {
             const detail = payload && payload.detail ? payload.detail : `HTTP ${res.status}`;
+            if ([502, 503, 504].includes(res.status) && !detail.includes("Model is not loaded")) {
+              throw new Error(
+                `Backend unavailable (${res.status}): Render may be waking from sleep. Please retry in a few seconds.`
+              );
+            }
             throw new Error(`Prediction failed (${res.status}): ${detail}`);
           }
 
@@ -748,7 +814,17 @@
           imageDims.textContent = `${payload.image.width} × ${payload.image.height} px`;
           renderDetections();
         } catch (err) {
-          showError(err instanceof Error ? err.message : "Network error while calling /predict.");
+          if (err instanceof DOMException && err.name === "AbortError") {
+            showError(
+              "Request timed out. If the Render backend is waking from a cold start, please try again in a few seconds."
+            );
+          } else if (err instanceof TypeError) {
+            showError(
+              "Network or CORS error reaching the backend API. Check the API URL or wait a few seconds if Render is waking up."
+            );
+          } else {
+            showError(err instanceof Error ? err.message : "Network error while calling /predict.");
+          }
         } finally {
           loadingOverlay.classList.remove("visible");
           predictBtn.disabled = !selectedFile;

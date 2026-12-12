@@ -207,3 +207,36 @@ def test_cors_and_frontend_route() -> None:
         assert preflight.status_code == 200
         assert preflight.headers.get("access-control-allow-origin") == "http://localhost:3000"
         assert preflight.headers.get("access-control-allow-credentials") == "true"
+
+
+def test_default_cors_allows_netlify_and_frontend_targets_render() -> None:
+    """Default API CORS permits Netlify origin and frontend points to Render API."""
+    settings = Settings(_env_file=None, model_version="smoke-v0")
+    app = create_app(predictor=_FakePredictor(), settings=settings)
+
+    with TestClient(app) as client:
+        preflight = client.options(
+            "/predict",
+            headers={
+                "Origin": "https://roaddamage.netlify.app",
+                "Access-Control-Request-Method": "POST",
+            },
+        )
+        assert preflight.status_code == 200
+        assert (
+            preflight.headers.get("access-control-allow-origin") == "https://roaddamage.netlify.app"
+        )
+
+        health_resp = client.get(
+            "/health",
+            headers={"Origin": "https://roaddamage.netlify.app"},
+        )
+        assert health_resp.status_code == 200
+        assert (
+            health_resp.headers.get("access-control-allow-origin")
+            == "https://roaddamage.netlify.app"
+        )
+
+        ui_resp = client.get("/")
+        assert "https://roadscan-ygp6.onrender.com" in ui_resp.text
+        assert "resolveDefaultApiBase" in ui_resp.text
