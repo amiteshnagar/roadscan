@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: roadscan-api
+    runtime: python
+    plan: free
+    buildCommand: pip install --upgrade pip && pip install . && python -m roadscan.download_model
+    startCommand: uvicorn roadscan.api.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: ROADSCAN_ENV
+        value: production
+      # Current smoke-test ONNX artifact (switch to models/best.onnx for production)
+      - key: MODEL_PATH
+        value: models/smoke/best.onnx
+      - key: MODEL_VERSION
+        value: smoke-v0
+      - key: MODEL_DOWNLOAD_URL
+        sync: false
+      - key: CONFIDENCE_THRESHOLD
+        value: "0.25"
+      - key: IOU_THRESHOLD
+        value: "0.45"

@@ -162,6 +162,7 @@ class Settings(BaseSettings):
     api_host: str = "0.0.0.0"
     api_port: int = 8000
     model_path: Path = Path("models/best.onnx")
+    model_download_url: str | None = None
     model_version: str = "dev"
     confidence_threshold: float = 0.25
     iou_threshold: float = 0.45

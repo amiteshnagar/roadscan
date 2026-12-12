@@ -130,7 +130,24 @@ docker compose -f deploy/docker-compose.prod.yml --env-file .env up -d --build
 
 See [docs/deployment.md](docs/deployment.md) for VM firewall, Let's Encrypt domain setup, SSH tunneling for Grafana/MLflow, and zero-rebuild model updates.
 
-### 8. Linting, Tests & E2E Smoke Check
+### 8. Render Cloud Deployment (External ONNX Model Storage)
+
+Model weights (`*.onnx`, `*.pt`, `models/`) are intentionally excluded from Git. On PaaS hosts such as Render, host the ONNX model externally (for example, as a **GitHub Release** asset, S3 object, or Hugging Face direct download URL) and download it during the **build command** via `roadscan.download_model`:
+
+1. Upload `models/smoke/best.onnx` (1-epoch CPU smoke-test artifact) or your Colab-trained `models/best.onnx` (production artifact) to external storage and copy its direct download URL.
+2. Configure Render using [render.yaml](render.yaml) or these service settings:
+   - **Build Command:** `pip install --upgrade pip && pip install . && python -m roadscan.download_model`
+   - **Start Command:** `uvicorn roadscan.api.app:app --host 0.0.0.0 --port $PORT`
+   - **Health Check Path:** `/health`
+3. Set Render Environment Variables:
+   - `PYTHON_VERSION=3.11.9`
+   - `MODEL_DOWNLOAD_URL=<direct-https-url-to-onnx-file>`
+   - `MODEL_PATH=models/smoke/best.onnx` *(smoke artifact)* or `models/best.onnx` *(production artifact)*
+   - `MODEL_VERSION=smoke-v0` *(smoke artifact)* or `v1.0.0` *(production artifact)*
+
+> **Important:** `models/smoke/best.onnx` is a 1-epoch CPU smoke-test model intended only for pipeline and deployment verification. Replace `MODEL_DOWNLOAD_URL`, `MODEL_PATH`, and `MODEL_VERSION` once your full GPU model is trained and exported.
+
+### 9. Linting, Tests & E2E Smoke Check
 
 ```bash
 ruff check .
